@@ -1,0 +1,59 @@
+# Docker Compose: describe los "servicios" (programas) que necesita el proyecto
+# para que se levanten todos juntos con un solo comando: docker compose up -d
+#
+# Los valores ${...} salen del archivo .env (en la misma carpeta que este archivo).
+# Docker Compose lee ese archivo solo, no hace falta configurar nada.
+
+services:
+
+  # Nombre del servicio. Es como lo vas a nombrar en los comandos (ej: docker compose logs mysql)
+  mysql:
+    # Imagen = la "plantilla" del programa, descargada de Docker Hub.
+    # mysql:8.4 es la versión oficial de MySQL 8.4. Fijamos la versión para que
+    # no cambie sola el día que salga una nueva.
+    image: mysql:8.4
+
+    # Nombre del contenedor (la "instancia" que corre a partir de la imagen)
+    container_name: gastos-mysql
+
+    # Si reiniciás la compu, el contenedor vuelve a arrancar solo
+    # (salvo que lo hayas frenado vos con docker compose stop/down)
+    restart: unless-stopped
+
+    # Variables que la imagen de MySQL usa para configurarse.
+    # OJO: solo se aplican la PRIMERA vez, cuando el volumen está vacío.
+    # Si después las cambiás en .env, MySQL las ignora (ver README).
+    environment:
+      MYSQL_DATABASE: ${DB_NAME}                # crea esta base de datos
+      MYSQL_USER: ${DB_USERNAME}                # crea este usuario con permisos sobre esa base
+      MYSQL_PASSWORD: ${DB_PASSWORD}            # contraseña de ese usuario
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}  # contraseña del usuario root (admin)
+
+    # Mapeo de puertos "compu:contenedor".
+    # Adentro del contenedor MySQL escucha en el 3306 (su puerto de siempre).
+    # Afuera lo exponemos en el 3307, porque tu MySQL instalado en Windows (MySQL80)
+    # usa el 3306 cuando está prendido, y dos programas no pueden usar el mismo puerto.
+    ports:
+      - "${DB_PORT}:3306"
+
+    # Volumen: es lo que hace que los datos NO se borren.
+    # MySQL guarda todo en /var/lib/mysql adentro del contenedor; con esto esa
+    # carpeta vive en un "volumen" que Docker guarda aparte. Si borrás el
+    # contenedor y lo creás de nuevo, los datos siguen ahí.
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+    # Docker pregunta cada 10 segundos si MySQL ya responde.
+    # Así "docker compose ps" te muestra "healthy" cuando está listo para usarse.
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # Período de gracia: la primera vez MySQL tarda en crear sus archivos (más de
+      # un minuto en Windows), y los chequeos que fallen en estos 3 minutos no cuentan.
+      start_period: 180s
+
+# Declaración de los volúmenes que usan los servicios de arriba
+volumes:
+  mysql-data:
