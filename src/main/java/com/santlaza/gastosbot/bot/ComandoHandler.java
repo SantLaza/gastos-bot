@@ -145,6 +145,9 @@ public class ComandoHandler {
         BigDecimal monto = NO_CAMBIAR.equals(args.get(1)) ? null : parsearMonto(args.get(1));
         String categoria = (args.size() > 2 && !NO_CAMBIAR.equals(args.get(2))) ? args.get(2) : null;
         String descripcion = unir(args, 3);
+        if (NO_CAMBIAR.equals(descripcion)) {
+            descripcion = null;   // "/editar 7 - - -": el último "-" también significa "no cambiar"
+        }
 
         Gasto g = gastos.editar(chatId, id, monto, validarLargo(descripcion), validarLargo(categoria));
         return "✏️ Editado #" + g.getId() + ": " + formatear(g.getMonto()) + " en " + g.getCategoria()

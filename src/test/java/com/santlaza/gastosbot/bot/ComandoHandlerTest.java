@@ -92,6 +92,24 @@ class ComandoHandlerTest {
     }
 
     @Test
+    void editarConGuionEnTodosLosDatosNoCambiaNada() {
+        Long id = idDe(handler.responder(CHAT, "/gasto 1500 comida almuerzo"));
+
+        String respuesta = handler.responder(CHAT, "/editar " + id + " - - -");
+
+        assertThat(respuesta).isEqualTo("✏️ Editado #" + id + ": $1.500 en comida (almuerzo)");
+    }
+
+    @Test
+    void editarConGuionEnLaDescripcionCambiaSoloElMonto() {
+        Long id = idDe(handler.responder(CHAT, "/gasto 1500 comida almuerzo"));
+
+        String respuesta = handler.responder(CHAT, "/editar " + id + " 2000 - -");
+
+        assertThat(respuesta).isEqualTo("✏️ Editado #" + id + ": $2.000 en comida (almuerzo)");
+    }
+
+    @Test
     void borraUnGasto() {
         Long id = idDe(handler.responder(CHAT, "/gasto 1500 comida"));
 
