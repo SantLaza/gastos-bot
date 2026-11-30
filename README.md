@@ -2,6 +2,12 @@
 
 Bot de Telegram para registrar y consultar gastos personales.
 
+## Así se usa
+
+![Conversación con el bot: se anotan dos gastos, uno sin comando y otro con decimales, se rechaza un monto inválido y /mes muestra el total por categoría](docs/demo.png)
+
+## Comandos
+
 | Comando | Qué hace |
 |---|---|
 | `/gasto <monto> [categoría] [descripción]` | Registra un gasto. También se puede escribir directo: `1500 comida almuerzo` |
