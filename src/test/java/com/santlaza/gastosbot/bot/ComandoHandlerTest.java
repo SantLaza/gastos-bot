@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
 
@@ -13,7 +14,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // @DataJpaTest levanta solo la parte de base de datos (H2 en memoria) y deshace los cambios después de cada test.
 // Con @Import sumamos el service y el handler reales: se prueba todo junto, sin Telegram.
+// @ActiveProfiles("test") usa application-test.properties (H2 en memoria, sin Docker).
 @DataJpaTest
+@ActiveProfiles("test")
 @Import({GastoService.class, ComandoHandler.class})
 class ComandoHandlerTest {
 
