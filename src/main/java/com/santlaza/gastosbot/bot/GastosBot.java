@@ -2,7 +2,7 @@ package com.santlaza.gastosbot.bot;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.telegram.telegrambots.longpolling.util.LongPollingSingleThreadUpdateConsumer;
+import org.telegram.telegrambots.longpolling.util.DefaultLongPollingUpdateConsumer;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
@@ -13,7 +13,9 @@ import java.util.Optional;
 // Recibe los mensajes que llegan de Telegram y contesta.
 // La lógica de los comandos está en ComandoHandler; esta clase solo traduce entre Telegram y el handler.
 // No lleva @Component: se crea en TelegramConfig solo si hay token.
-public class GastosBot implements LongPollingSingleThreadUpdateConsumer {
+// DefaultLongPollingUpdateConsumer procesa los mensajes de a uno en un hilo propio del bot,
+// y su close() apaga ese hilo cuando se frena la app (Spring lo llama solo).
+public class GastosBot extends DefaultLongPollingUpdateConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(GastosBot.class);
 
