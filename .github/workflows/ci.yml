@@ -1,0 +1,39 @@
+# CI: GitHub corre los tests solo en cada push y en cada pull request.
+
+name: CI
+
+# Cuándo se ejecuta
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: Tests
+    # La máquina virtual donde corre: un Linux limpio que GitHub crea y borra en cada ejecución
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Descarga el código del repo en la máquina virtual
+      - name: Descargar el código
+        uses: actions/checkout@v5
+
+      # 2. Instala Java 17 (la misma versión que pide el pom.xml).
+      #    "cache: maven" guarda las dependencias descargadas, así las próximas corridas son más rápidas.
+      - name: Instalar Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+
+      # 3. En Linux, un script necesita permiso de ejecución para poder correrse.
+      #    En Windows mvnw no lo tiene marcado, así que se lo damos acá.
+      - name: Dar permiso de ejecución a mvnw
+        run: chmod +x mvnw
+
+      # 4. Corre los tests. Usan el perfil "test" con H2 en memoria:
+      #    no necesitan Docker, MySQL ni el token de Telegram.
+      #    "-B" (batch mode) hace que Maven escriba un log más limpio, sin barras de progreso.
+      - name: Correr los tests
+        run: ./mvnw -B test
