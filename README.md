@@ -1,5 +1,7 @@
 # Gastos Bot
 
+[![CI](https://github.com/SantLaza/gastos-bot/actions/workflows/ci.yml/badge.svg)](https://github.com/SantLaza/gastos-bot/actions/workflows/ci.yml)
+
 Bot de Telegram para registrar y consultar gastos personales.
 
 ## Así se usa
