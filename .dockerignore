@@ -1,0 +1,21 @@
+# el .env tiene contraseñas y el token del bot. Nunca tiene que terminar
+# adentro de una imagen.
+.env
+.env.*
+
+
+target/
+
+.git/
+.github/
+docs/
+*.md
+LICENSE
+docker-compose.yml
+Dockerfile
+.dockerignore
+
+# Configuración de los editores
+.idea/
+.vscode/
+*.iml

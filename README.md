@@ -23,8 +23,8 @@ Bot de Telegram para registrar y consultar gastos personales.
 
 ## Requisitos
 
-- Java 17 o superior
-- [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/), para la base de datos
+- [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/), para el bot y la base de datos
+- Java 17 o superior, solo para desarrollar o correr los tests
 - Un bot creado con [@BotFather](https://t.me/BotFather) y su token
 
 No hace falta instalar Maven, porque el proyecto trae el wrapper (`mvnw`).
@@ -41,38 +41,44 @@ Copy-Item .env.example .env
 
 El archivo `.env` no se sube a git. Lo leen Docker Compose (para crear la base) y Spring (para conectarse a ella).
 
-### 2. Levantar MySQL
+### 2. Levantar el bot y la base
 
 ```powershell
-docker compose up -d
+docker compose up -d --build
 ```
 
-La primera vez descarga la imagen de MySQL y crea la base, lo que puede tardar uno o dos minutos. Las veces siguientes arranca en segundos. `-d` (detached) lo deja corriendo en segundo plano.
+La primera vez descarga las imágenes, compila el bot y crea la base, lo que puede tardar varios minutos. `-d` (detached) lo deja corriendo en segundo plano y `--build` reconstruye la imagen si cambió el código.
 
-Para saber si ya está lista, ejecutá el comando siguiente y esperá a que la columna STATUS diga `healthy`:
+El bot espera a que MySQL esté `healthy` antes de arrancar. Las tablas se crean solas la primera vez. Para ver cómo arranca:
 
 ```powershell
-docker compose ps
+docker compose logs -f bot
 ```
 
-### 3. Arrancar el bot
+### Alternativa para desarrollar: el bot sin Docker
+
+Levantá solo MySQL y corré el bot con Maven:
+
+```powershell
+docker compose up -d mysql
+```
 
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-Las tablas se crean solas la primera vez.
+Si el bot ya está corriendo en Docker, frenalo antes con `docker compose stop bot`: Telegram no permite dos instancias con el mismo token.
 
 ## Comandos útiles de Docker
 
 | Comando | Qué hace |
 |---|---|
-| `docker compose up -d` | Crea y arranca el contenedor de MySQL |
-| `docker compose ps` | Muestra si está corriendo y si está `healthy` |
-| `docker compose logs -f mysql` | Muestra lo que va escribiendo MySQL (Ctrl+C para salir) |
-| `docker compose stop` | Frena MySQL sin borrar nada |
-| `docker compose down` | Frena y borra el contenedor. **Los datos quedan** en el volumen |
-| `docker compose down -v` | Borra el contenedor **y el volumen: se pierden todos los gastos** |
+| `docker compose up -d --build` | Construye la imagen del bot y arranca todo |
+| `docker compose ps` | Muestra qué está corriendo y si MySQL está `healthy` |
+| `docker compose logs -f bot` | Muestra lo que va escribiendo el bot (Ctrl+C para salir). Con `mysql` en vez de `bot`, lo de la base |
+| `docker compose stop` | Frena todo sin borrar nada |
+| `docker compose down` | Frena y borra los contenedores. **Los datos quedan** en el volumen |
+| `docker compose down -v` | Borra los contenedores **y el volumen: se pierden todos los gastos** |
 
 Para entrar a la consola de MySQL dentro del contenedor (te pide la contraseña de `DB_PASSWORD`):
 
