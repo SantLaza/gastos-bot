@@ -43,18 +43,10 @@ public class GastoService {
         return repo.findByChatIdAndFechaBetweenOrderByFechaDesc(chatId, mes.atDay(1), mes.atEndOfMonth());
     }
 
-    public List<Gasto> listarDelMes(Long chatId) {
-        return listarDelMes(chatId, YearMonth.now());
-    }
-
     public BigDecimal totalDelMes(Long chatId, YearMonth mes) {
         return listarDelMes(chatId, mes).stream()
                 .map(Gasto::getMonto)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    public BigDecimal totalDelMes(Long chatId) {
-        return totalDelMes(chatId, YearMonth.now());
     }
 
     // Ej: {"comida": 15000, "transporte": 4200}, ordenado alfabéticamente
@@ -64,10 +56,6 @@ public class GastoService {
             totales.merge(g.getCategoria(), g.getMonto(), BigDecimal::add);
         }
         return totales;
-    }
-
-    public Map<String, BigDecimal> totalesPorCategoria(Long chatId) {
-        return totalesPorCategoria(chatId, YearMonth.now());
     }
 
     // ---------- Editar ----------

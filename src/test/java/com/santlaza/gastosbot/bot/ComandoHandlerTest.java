@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
+import java.time.YearMonth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -25,6 +26,9 @@ class ComandoHandlerTest {
 
     @Autowired
     private ComandoHandler handler;
+
+    @Autowired
+    private GastoService gastos;
 
     @Test
     void registraUnGastoConCategoriaYDescripcion() {
@@ -80,6 +84,52 @@ class ComandoHandlerTest {
         String resumen = handler.responder(CHAT, "/mes");
 
         assertThat(resumen).contains("comida: $1.500", "transporte: $300", "Total: $1.800");
+    }
+
+    @Test
+    void listaYMesMuestranUnMesAnterior() {
+        YearMonth anterior = YearMonth.now().minusMonths(1);
+        gastos.registrar(CHAT, new BigDecimal("700"), null, "regalos", anterior.atDay(10));
+        handler.responder(CHAT, "/gasto 1500 comida");
+        String conAnio = anterior.getMonthValue() + "/" + anterior.getYear();
+
+        assertThat(handler.responder(CHAT, "/lista " + conAnio)).contains("$700", "regalos").doesNotContain("comida");
+        assertThat(handler.responder(CHAT, "/mes " + anterior.getMonthValue())).contains("Total: $700");
+        assertThat(handler.responder(CHAT, "/lista")).contains("comida").doesNotContain("regalos");
+        assertThat(handler.responder(CHAT, "/mes")).contains("Total: $1.500");
+    }
+
+    @Test
+    void mesAnteriorSinGastosAvisaCualEs() {
+        assertThat(handler.responder(CHAT, "/lista 3/2020")).isEqualTo("No tenés gastos en marzo 2020.");
+        assertThat(handler.responder(CHAT, "/mes 3/2020")).isEqualTo("No tenés gastos en marzo 2020.");
+    }
+
+    @Test
+    void entiendeNombresDeMeses() {
+        YearMonth enero = YearMonth.of(2026, 1);
+
+        assertThat(ComandoHandler.parsearMes("Noviembre", enero)).isEqualTo(YearMonth.of(2025, 11));
+        assertThat(ComandoHandler.parsearMes("setiembre", enero)).isEqualTo(YearMonth.of(2025, 9));
+        assertThat(handler.responder(CHAT, "/lista marzo 2020")).isEqualTo("No tenés gastos en marzo 2020.");
+        assertThat(handler.responder(CHAT, "/mes Marzo/2020")).isEqualTo("No tenés gastos en marzo 2020.");
+        assertThat(handler.responder(CHAT, "/mes marzo 20")).startsWith("⚠️");
+    }
+
+    @Test
+    void mesInvalidoDevuelveUnAviso() {
+        assertThat(handler.responder(CHAT, "/mes 13")).startsWith("⚠️").contains("no es un mes válido");
+        assertThat(handler.responder(CHAT, "/mes abc")).startsWith("⚠️");
+        assertThat(handler.responder(CHAT, "/lista 0/2025")).startsWith("⚠️");
+    }
+
+    @Test
+    void mesSinAnioEsElUltimoQuePaso() {
+        YearMonth enero = YearMonth.of(2026, 1);
+
+        assertThat(ComandoHandler.parsearMes("12", enero)).isEqualTo(YearMonth.of(2025, 12));
+        assertThat(ComandoHandler.parsearMes("01", enero)).isEqualTo(enero);
+        assertThat(ComandoHandler.parsearMes("11/2024", enero)).isEqualTo(YearMonth.of(2024, 11));
     }
 
     @Test

@@ -26,8 +26,9 @@ public class ComandoHandler {
             /gasto <monto> [categoría] [descripción]
                Ej: /gasto 1500 comida almuerzo con Juan
                (también podés escribir directo: 1500 comida almuerzo)
-            /lista  → gastos del mes con su número (#)
-            /mes  → total del mes y por categoría
+            /lista [mes]  → gastos del mes con su número (#)
+            /mes [mes]  → total del mes y por categoría
+               Para ver un mes anterior: /mes noviembre o /lista 11/2025
             /editar <#> <monto> [categoría] [descripción]
                Usá - para no cambiar un dato. Ej: /editar 3 - transporte
             /borrar <#>
@@ -41,6 +42,9 @@ public class ComandoHandler {
     private static final Locale ARGENTINA = Locale.forLanguageTag("es-AR");
     private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM");
     private static final DateTimeFormatter FORMATO_MES = DateTimeFormatter.ofPattern("MMMM yyyy", ARGENTINA);
+
+    private static final List<String> MESES = List.of("enero", "febrero", "marzo", "abril", "mayo", "junio",
+            "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre");
 
     private final GastoService gastos;
 
@@ -66,8 +70,8 @@ public class ComandoHandler {
         try {
             return switch (comando) {
                 case "/gasto" -> registrar(chatId, args);
-                case "/lista" -> lista(chatId);
-                case "/mes" -> resumenDelMes(chatId);
+                case "/lista" -> lista(chatId, args);
+                case "/mes" -> resumenDelMes(chatId, args);
                 case "/editar" -> editar(chatId, args);
                 case "/borrar" -> borrar(chatId, args);
                 case "/start", "/ayuda", "/help" -> AYUDA;
@@ -104,13 +108,17 @@ public class ComandoHandler {
                 + (g.getDescripcion() != null ? " (" + g.getDescripcion() + ")" : "");
     }
 
-    private String lista(Long chatId) {
-        List<Gasto> delMes = gastos.listarDelMes(chatId);
+    private String lista(Long chatId, List<String> args) {
+        YearMonth actual = YearMonth.now();
+        YearMonth mes = args.isEmpty() ? actual : parsearMes(String.join("/", args), actual);
+        List<Gasto> delMes = gastos.listarDelMes(chatId, mes);
         if (delMes.isEmpty()) {
-            return "No tenés gastos este mes. Anotá uno con /gasto 1500 comida";
+            return mes.equals(actual)
+                    ? "No tenés gastos este mes. Anotá uno con /gasto 1500 comida"
+                    : "No tenés gastos en " + mes.format(FORMATO_MES) + ".";
         }
 
-        StringBuilder sb = new StringBuilder("Gastos de " + YearMonth.now().format(FORMATO_MES) + ":\n");
+        StringBuilder sb = new StringBuilder("Gastos de " + mes.format(FORMATO_MES) + ":\n");
         delMes.stream().limit(MAX_GASTOS_EN_LISTA).forEach(g -> sb
                 .append("\n#").append(g.getId())
                 .append(" · ").append(g.getFecha().format(FORMATO_FECHA))
@@ -124,16 +132,18 @@ public class ComandoHandler {
         return sb.toString();
     }
 
-    private String resumenDelMes(Long chatId) {
-        Map<String, BigDecimal> porCategoria = gastos.totalesPorCategoria(chatId);
+    private String resumenDelMes(Long chatId, List<String> args) {
+        YearMonth actual = YearMonth.now();
+        YearMonth mes = args.isEmpty() ? actual : parsearMes(String.join("/", args), actual);
+        Map<String, BigDecimal> porCategoria = gastos.totalesPorCategoria(chatId, mes);
         if (porCategoria.isEmpty()) {
-            return "No tenés gastos este mes.";
+            return "No tenés gastos " + (mes.equals(actual) ? "este mes." : "en " + mes.format(FORMATO_MES) + ".");
         }
 
-        StringBuilder sb = new StringBuilder("Resumen de " + YearMonth.now().format(FORMATO_MES) + ":\n");
+        StringBuilder sb = new StringBuilder("Resumen de " + mes.format(FORMATO_MES) + ":\n");
         porCategoria.forEach((categoria, total) ->
                 sb.append("\n• ").append(categoria).append(": ").append(formatear(total)));
-        sb.append("\n\nTotal: ").append(formatear(gastos.totalDelMes(chatId)));
+        sb.append("\n\nTotal: ").append(formatear(gastos.totalDelMes(chatId, mes)));
         return sb.toString();
     }
 
@@ -195,6 +205,23 @@ public class ComandoHandler {
             throw new IllegalArgumentException("El monto es demasiado grande");
         }
         return monto;
+    }
+
+    // Acepta "11", "noviembre", "11/2025" y "noviembre/2025" (el espacio llega como "/"). Sin año es la última vez que pasó ese mes: en enero, "12" es diciembre del año anterior
+    static YearMonth parsearMes(String texto, YearMonth actual) {
+        String[] partes = texto.toLowerCase().split("/", 2);
+        String nombre = partes[0].equals("setiembre") ? "septiembre" : partes[0];
+        int mes = MESES.indexOf(nombre) + 1;   // 0 si no es un nombre de mes
+        if (mes == 0 && nombre.matches("0?[1-9]|1[0-2]")) {
+            mes = Integer.parseInt(nombre);
+        }
+        if (mes == 0 || (partes.length == 2 && !partes[1].matches("\\d{4}"))) {
+            throw new IllegalArgumentException("\"" + texto + "\" no es un mes válido. Ej: noviembre, 11 o 11/2025");
+        }
+        if (partes.length == 2) {
+            return YearMonth.of(Integer.parseInt(partes[1]), mes);
+        }
+        return YearMonth.of(mes > actual.getMonthValue() ? actual.getYear() - 1 : actual.getYear(), mes);
     }
 
     private static Long parsearId(String texto) {

@@ -13,11 +13,13 @@ Bot de Telegram para registrar y consultar gastos personales.
 | Comando | Qué hace |
 |---|---|
 | `/gasto <monto> [categoría] [descripción]` | Registra un gasto. También se puede escribir directo: `1500 comida almuerzo` |
-| `/lista` | Gastos del mes, numerados |
-| `/mes` | Total del mes y por categoría |
+| `/lista [mes]` | Gastos del mes, numerados |
+| `/mes [mes]` | Total del mes y por categoría |
 | `/editar <#> <monto> [categoría] [descripción]` | Edita un gasto (`-` deja un dato sin cambiar) |
 | `/borrar <#>` | Borra un gasto |
 | `/ayuda` | Muestra los comandos |
+
+Sin `[mes]` se usa el mes actual. Para ver uno anterior: `/mes noviembre` o `/mes 11` (el último noviembre), y con año `/lista noviembre 2025` o `/lista 11/2025`.
 
 **Tecnologías:** Java 17 · Spring Boot 4 · Spring Data JPA · MySQL 8.4 · Docker Compose · TelegramBots · JUnit 5 + H2 para tests.
 
